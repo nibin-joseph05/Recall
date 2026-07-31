@@ -31,7 +31,7 @@ export function SummarySection({ summary }: SummarySectionProps) {
           {summary}
         </p>
       ) : (
-        <EmptyState icon="📝" message="Summary will appear here…" />
+        <EmptyState message="Summary will appear here…" />
       )}
     </div>
   );

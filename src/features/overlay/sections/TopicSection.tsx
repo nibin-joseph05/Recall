@@ -32,7 +32,7 @@ export function TopicSection({ topic }: TopicSectionProps) {
           {topic}
         </p>
       ) : (
-        <EmptyState icon="💬" message="Listening for topic…" />
+        <EmptyState message="Listening for topic…" />
       )}
     </div>
   );

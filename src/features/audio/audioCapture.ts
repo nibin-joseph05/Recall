@@ -1,4 +1,5 @@
 import type { AudioCaptureInterface, AudioDataCallback } from './audioTypes';
+import { speechEngine } from '../transcription/speechEngine';
 
 export class MicrophoneCapture implements AudioCaptureInterface {
   private active = false;
@@ -22,9 +23,12 @@ export class MicrophoneCapture implements AudioCaptureInterface {
     source.connect(processor);
     processor.connect(this.audioContext.destination);
     this.active = true;
+
+    speechEngine.start();
   }
 
   stop(): void {
+    speechEngine.stop();
     this.stream?.getTracks().forEach((t) => t.stop());
     this.audioContext?.close();
     this.stream = null;

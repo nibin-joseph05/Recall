@@ -1,12 +1,11 @@
-import type { ReactNode } from 'react';
+
 
 interface EmptyStateProps {
-  icon: ReactNode;
   message: string;
   subtext?: string;
 }
 
-export function EmptyState({ icon, message, subtext }: EmptyStateProps) {
+export function EmptyState({ message, subtext }: EmptyStateProps) {
   return (
     <div
       style={{
@@ -19,7 +18,6 @@ export function EmptyState({ icon, message, subtext }: EmptyStateProps) {
         textAlign: 'center',
       }}
     >
-      <span style={{ fontSize: '20px', opacity: 0.5 }}>{icon}</span>
       <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 500 }}>{message}</span>
       {subtext && (
         <span style={{ fontSize: 'var(--font-size-xs)', opacity: 0.7 }}>{subtext}</span>

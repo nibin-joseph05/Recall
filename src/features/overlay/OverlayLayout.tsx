@@ -20,7 +20,7 @@ import { IconButton } from '../../components/shared/IconButton';
 export function OverlayLayout() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const { isRecording, start: startAudio, stop: stopAudio, activeSource } = useAudio();
-  const { segments } = useTranscription();
+  const { segments, start: startTranscription, stop: stopTranscription } = useTranscription();
   const { status: aiStatus, analyze } = useAI();
   const { currentTopic, liveSummary, keyPoints, actionItems, importantNotes } = useMeetingStore();
   const { showTranscript, overlayOpacity } = useSettingsStore();
@@ -36,8 +36,10 @@ export function OverlayLayout() {
   const handleRecordToggle = async () => {
     if (isRecording) {
       stopAudio();
+      stopTranscription();
     } else {
       await startAudio(activeSource ?? undefined);
+      startTranscription();
     }
   };
 
@@ -48,7 +50,7 @@ export function OverlayLayout() {
         height: '100vh',
         display: 'flex',
         flexDirection: 'column',
-        opacity: overlayOpacity,
+        opacity: Math.min(overlayOpacity, 1.0),
       }}
     >
       <div
@@ -61,18 +63,16 @@ export function OverlayLayout() {
           borderRadius: 'var(--radius-xl)',
           overflow: 'hidden',
           boxShadow: 'var(--shadow-lg)',
+          ...(overlayOpacity > 1.0 ? { background: `hsla(220, 20%, 8%, ${0.85 + (overlayOpacity - 1.0) * 0.3})` } : {})
         }}
       >
-        {/* Titlebar */}
         <WindowControls
           onSettingsToggle={handleSettingsToggle}
           isSettingsOpen={isSettingsOpen}
         />
 
-        {/* Divider */}
         <div style={{ height: '1px', background: 'var(--color-border-subtle)', flexShrink: 0 }} />
 
-        {/* Settings panel — collapsible */}
         {isSettingsOpen && (
           <div
             style={{
@@ -84,7 +84,6 @@ export function OverlayLayout() {
           </div>
         )}
 
-        {/* Scrollable content */}
         <div
           style={{
             flex: 1,
@@ -134,7 +133,6 @@ export function OverlayLayout() {
           )}
         </div>
 
-        {/* Record / Analyze controls */}
         <div
           style={{
             display: 'flex',
@@ -162,9 +160,25 @@ export function OverlayLayout() {
               cursor: 'pointer',
               transition: 'background var(--transition-fast), color var(--transition-fast)',
               letterSpacing: '0.04em',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 'var(--space-2)',
             }}
           >
-            {isRecording ? '⏹ Stop' : '⏺ Record'}
+            {isRecording && (
+              <span
+                style={{
+                  width: '6px',
+                  height: '6px',
+                  borderRadius: '50%',
+                  background: 'var(--color-recording)',
+                  animation: 'pulse-dot 1s infinite',
+                  flexShrink: 0,
+                }}
+              />
+            )}
+            {isRecording ? `Stop  ·  ${segments.length} segments` : 'Record'}
           </button>
 
           <IconButton
@@ -182,7 +196,6 @@ export function OverlayLayout() {
           </IconButton>
         </div>
 
-        {/* Status bar */}
         <StatusBar aiStatus={aiStatus} />
       </div>
     </div>

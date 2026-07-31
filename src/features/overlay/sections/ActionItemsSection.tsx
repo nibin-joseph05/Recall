@@ -53,7 +53,7 @@ export function ActionItemsSection({ actionItems }: ActionItemsSectionProps) {
           ))}
         </ul>
       ) : (
-        <EmptyState icon="✅" message="No action items yet…" />
+        <EmptyState message="No action items yet…" />
       )}
     </div>
   );

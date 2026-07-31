@@ -61,7 +61,7 @@ export function SettingsPanel() {
             id="settings-opacity"
             type="range"
             min={0.3}
-            max={1}
+            max={1.5}
             step={0.05}
             value={overlayOpacity}
             onChange={(e) => setOverlayOpacity(parseFloat(e.target.value))}

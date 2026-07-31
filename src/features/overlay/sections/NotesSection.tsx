@@ -49,7 +49,7 @@ export function NotesSection({ notes }: NotesSectionProps) {
           })}
         </ul>
       ) : (
-        <EmptyState icon="📌" message="Decisions & reminders will appear here…" />
+        <EmptyState message="Decisions & reminders will appear here…" />
       )}
     </div>
   );

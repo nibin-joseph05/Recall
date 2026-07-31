@@ -1,4 +1,6 @@
 import type { TranscriptSegment } from '../../types';
+import { speechEngine } from './speechEngine';
+import { aiService } from '../ai/aiService';
 
 type SegmentCallback = (segment: TranscriptSegment) => void;
 
@@ -9,6 +11,7 @@ function generateId(): string {
 export class TranscriptionService {
   private listeners: SegmentCallback[] = [];
   private isRunning = false;
+  private unsubscribe: (() => void) | null = null;
 
   onSegment(callback: SegmentCallback): () => void {
     this.listeners.push(callback);
@@ -19,10 +22,16 @@ export class TranscriptionService {
 
   start(): void {
     this.isRunning = true;
+    this.unsubscribe = speechEngine.onSegment((segment) => {
+      this.listeners.forEach((cb) => cb(segment));
+      aiService.addTranscriptSegment(segment);
+    });
   }
 
   stop(): void {
     this.isRunning = false;
+    this.unsubscribe?.();
+    this.unsubscribe = null;
   }
 
   isTranscribing(): boolean {
@@ -41,6 +50,7 @@ export class TranscriptionService {
       confidence: 1.0,
     };
     this.listeners.forEach((cb) => cb(segment));
+    aiService.addTranscriptSegment(segment);
   }
 }
 

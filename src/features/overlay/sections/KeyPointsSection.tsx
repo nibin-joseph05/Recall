@@ -40,7 +40,7 @@ export function KeyPointsSection({ keyPoints }: KeyPointsSectionProps) {
           ))}
         </ul>
       ) : (
-        <EmptyState icon="💡" message="Key points will appear here…" />
+        <EmptyState message="Key points will appear here…" />
       )}
     </div>
   );
