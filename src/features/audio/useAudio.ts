@@ -1,7 +1,9 @@
 import { useCallback, useState } from 'react';
 import { AudioSource } from '../../types';
-import { audioManager } from './audioManager';
 import { useAppStore } from '../../stores/appStore';
+import { systemAudioService } from './systemAudioService';
+import { logger } from '../../services/logger';
+import { startCapture, stopCapture } from '../../services/tauriService';
 
 interface UseAudioReturn {
   isRecording: boolean;
@@ -19,22 +21,35 @@ export function useAudio(): UseAudioReturn {
 
   const start = useCallback(async (source: AudioSource = AudioSource.Microphone) => {
     setError(null);
+    logger.audio(`Starting audio capture (source: ${source})`);
     try {
-      await audioManager.start(source, (_data) => {
-      });
+      const sourceStr = source === AudioSource.Microphone ? 'default_mic' : 'loopback_default';
+      await startCapture(sourceStr);
+      
       setActiveSource(source);
       setRecording(true);
+
+      logger.system('Starting SystemAudioService to listen for Tauri audio_chunk events');
+      await systemAudioService.start();
+
+      logger.audio(`Audio capture started successfully (source: ${source})`);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to start recording';
+      logger.error(`Audio capture failed to start: ${message}`, 'useAudio');
       setError(message);
       setRecording(false);
     }
   }, [setRecording]);
 
   const stop = useCallback(() => {
-    audioManager.stop();
+    logger.audio('Stopping audio capture');
+    stopCapture().catch((err) => {
+      logger.error(`Error stopping capture: ${err}`, 'useAudio');
+    });
+    systemAudioService.stop();
     setActiveSource(null);
     setRecording(false);
+    logger.audio('Audio capture stopped');
   }, [setRecording]);
 
   return { isRecording, activeSource, error, start, stop };

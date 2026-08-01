@@ -16,9 +16,12 @@ import { StatusBar } from './sections/StatusBar';
 import { TranscriptView } from '../transcription/TranscriptView';
 import { useTranscription } from '../transcription/useTranscription';
 import { IconButton } from '../../components/shared/IconButton';
+import { LogPanel } from '../../components/shared/LogPanel';
+import { logger } from '../../services/logger';
 
 export function OverlayLayout() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isLogOpen, setIsLogOpen] = useState(false);
   const { isRecording, start: startAudio, stop: stopAudio, activeSource } = useAudio();
   const { segments, start: startTranscription, stop: stopTranscription } = useTranscription();
   const { status: aiStatus, analyze } = useAI();
@@ -35,9 +38,11 @@ export function OverlayLayout() {
 
   const handleRecordToggle = async () => {
     if (isRecording) {
+      logger.system('User stopped recording');
       stopAudio();
       stopTranscription();
     } else {
+      logger.system('User started recording');
       await startAudio(activeSource ?? undefined);
       startTranscription();
     }
@@ -81,6 +86,19 @@ export function OverlayLayout() {
             }}
           >
             <SettingsPanel />
+          </div>
+        )}
+
+        {isLogOpen && (
+          <div
+            style={{
+              height: '220px',
+              flexShrink: 0,
+              borderBottom: '1px solid var(--color-border-subtle)',
+              overflow: 'hidden',
+            }}
+          >
+            <LogPanel />
           </div>
         )}
 
@@ -193,6 +211,22 @@ export function OverlayLayout() {
             }}
           >
             ✦
+          </IconButton>
+
+          <IconButton
+            id="btn-log-toggle"
+            label={isLogOpen ? 'Hide Logs' : 'Show Logs'}
+            variant="filled"
+            onClick={() => setIsLogOpen((p) => !p)}
+            style={{
+              background: isLogOpen ? 'rgba(56,189,248,0.15)' : 'var(--color-bg-elevated)',
+              color: isLogOpen ? '#38bdf8' : 'var(--color-text-secondary)',
+              fontSize: '10px',
+              fontWeight: 700,
+              letterSpacing: '0.04em',
+            }}
+          >
+            ▶_
           </IconButton>
         </div>
 

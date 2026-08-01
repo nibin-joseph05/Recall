@@ -1,4 +1,5 @@
 import type { TranscriptSegment } from '../../types';
+import { logger } from '../../services/logger';
 
 type SegmentCallback = (segment: TranscriptSegment) => void;
 
@@ -40,7 +41,11 @@ export class SpeechEngine {
   private running = false;
 
   isSupported(): boolean {
-    return getSR() !== null;
+    const supported = getSR() !== null;
+    if (!supported) {
+      logger.error('SpeechRecognition API not supported in this browser/WebView', 'SpeechEngine');
+    }
+    return supported;
   }
 
   onSegment(cb: SegmentCallback): () => void {
@@ -59,6 +64,7 @@ export class SpeechEngine {
       speaker: 'You',
       confidence: 1.0,
     };
+    logger.transcription(`Voice detected (You): "${text.trim()}"`, 'You');
     this.listeners.forEach((cb) => cb(segment));
   }
 
@@ -74,22 +80,36 @@ export class SpeechEngine {
     r.onerror = (event: unknown) => {
       const ev = event as { error: string };
       const ignored = new Set(['no-speech', 'audio-capture', 'aborted']);
+      if (!ignored.has(ev.error)) {
+        logger.error(`SpeechRecognition error: ${ev.error}`, 'SpeechEngine');
+      } else {
+        logger.audio(`SpeechRecognition: ${ev.error} (non-critical)`, 'SpeechEngine');
+      }
       if (!ignored.has(ev.error) && this.running) {
         setTimeout(() => this.restartSafe(), 500);
       }
     };
     r.onend = () => {
+      logger.audio('SpeechRecognition session ended');
       if (this.running) setTimeout(() => this.restartSafe(), 300);
     };
   }
 
   start(): void {
     const Ctor = getSR();
-    if (!Ctor || this.running) return;
+    if (!Ctor) {
+      logger.error('Cannot start SpeechEngine: SpeechRecognition API unavailable', 'SpeechEngine');
+      return;
+    }
+    if (this.running) {
+      logger.audio('SpeechEngine: already running, skipping start');
+      return;
+    }
     this.running = true;
     this.recognition = buildRecognition(Ctor);
     this.attachHandlers(this.recognition);
     this.recognition.start();
+    logger.audio('SpeechEngine: started (browser SpeechRecognition, lang: en-US)');
   }
 
   private restartSafe(): void {
@@ -99,13 +119,17 @@ export class SpeechEngine {
     try { this.recognition?.abort(); } catch { /* empty */ }
     this.recognition = buildRecognition(Ctor);
     this.attachHandlers(this.recognition);
-    try { this.recognition.start(); } catch { /* empty */ }
+    try {
+      this.recognition.start();
+      logger.audio('SpeechEngine: restarted after session end');
+    } catch { /* empty */ }
   }
 
   stop(): void {
     this.running = false;
     try { this.recognition?.stop(); } catch { /* empty */ }
     this.recognition = null;
+    logger.audio('SpeechEngine: stopped');
   }
 
   isActive(): boolean {

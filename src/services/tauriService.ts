@@ -2,6 +2,14 @@ import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { PermissionStatus } from '../types';
 
+export async function startCapture(source: string): Promise<void> {
+  return invoke<void>('start_capture', { source });
+}
+
+export async function stopCapture(): Promise<void> {
+  return invoke<void>('stop_capture');
+}
+
 export async function checkMicrophonePermission(): Promise<PermissionStatus> {
   return invoke<PermissionStatus>('check_microphone_permission');
 }

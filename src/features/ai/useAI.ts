@@ -5,6 +5,7 @@ import { aiService } from './aiService';
 import { useMeetingStore } from '../../stores/meetingStore';
 import { useSettingsStore } from '../settings/settingsStore';
 import { useAppStore } from '../../stores/appStore';
+import { logger } from '../../services/logger';
 
 interface UseAIReturn {
   status: AIStatus;
@@ -21,7 +22,10 @@ export function useAI(): UseAIReturn {
   const isAnalyzing = useRef(false);
 
   const analyze = useCallback(async () => {
-    if (isAnalyzing.current) return;
+    if (isAnalyzing.current) {
+      logger.ai('useAI: analyze() called but already analyzing, skipping');
+      return;
+    }
     isAnalyzing.current = true;
     setStatus(AIStatus.Processing);
     setError(null);
@@ -30,10 +34,14 @@ export function useAI(): UseAIReturn {
       const insights: MeetingInsights | null = await aiService.analyzeTranscript();
       if (insights) {
         setMeetingData(insights);
+        logger.ai(`Meeting store updated — topic: "${insights.currentTopic}"`);
+      } else {
+        logger.ai('analyzeTranscript returned null (no new content or empty transcript)');
       }
       setStatus(AIStatus.Ready);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'AI analysis failed';
+      logger.error(`useAI analyze failed: ${message}`, 'useAI');
       setError(message);
       setStatus(AIStatus.Error);
     } finally {
@@ -44,14 +52,20 @@ export function useAI(): UseAIReturn {
   useEffect(() => {
     if (!isRecording) {
       setStatus(AIStatus.Idle);
+      logger.ai('AI polling stopped — not recording');
       return;
     }
 
+    logger.ai(`AI polling started — interval: ${aiAnalysisIntervalMs}ms`);
     const intervalId = setInterval(() => {
+      logger.ai('AI interval tick — triggering analysis');
       void analyze();
     }, aiAnalysisIntervalMs);
 
-    return () => clearInterval(intervalId);
+    return () => {
+      clearInterval(intervalId);
+      logger.ai('AI polling interval cleared');
+    };
   }, [isRecording, aiAnalysisIntervalMs, analyze]);
 
   return { status, error, analyze };

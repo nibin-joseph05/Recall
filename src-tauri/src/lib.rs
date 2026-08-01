@@ -2,6 +2,7 @@ mod commands;
 
 use commands::audio::{get_audio_devices, start_capture, stop_capture, CaptureState};
 use commands::config::get_app_version;
+use commands::log::log_to_terminal;
 use commands::permissions::{check_microphone_permission, request_microphone_permission};
 use commands::window::{
     set_always_on_top, set_click_through, set_window_opacity, toggle_window_visibility,
@@ -23,6 +24,7 @@ pub fn run() {
             toggle_window_visibility,
             set_click_through,
             get_app_version,
+            log_to_terminal,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -1,6 +1,7 @@
 import type { TranscriptSegment } from '../../types';
 import { speechEngine } from './speechEngine';
 import { aiService } from '../ai/aiService';
+import { logger } from '../../services/logger';
 
 type SegmentCallback = (segment: TranscriptSegment) => void;
 
@@ -21,8 +22,14 @@ export class TranscriptionService {
   }
 
   start(): void {
+    if (this.isRunning) {
+      logger.system('TranscriptionService: already running, ignoring start()');
+      return;
+    }
     this.isRunning = true;
+    logger.system('TranscriptionService: started — listening for speech segments');
     this.unsubscribe = speechEngine.onSegment((segment) => {
+      logger.transcription(`Segment forwarded to AI context (${segment.speaker ?? 'unknown'}): "${segment.text}"`, segment.speaker);
       this.listeners.forEach((cb) => cb(segment));
       aiService.addTranscriptSegment(segment);
     });
@@ -32,14 +39,14 @@ export class TranscriptionService {
     this.isRunning = false;
     this.unsubscribe?.();
     this.unsubscribe = null;
+    logger.system('TranscriptionService: stopped');
   }
 
   isTranscribing(): boolean {
     return this.isRunning;
   }
 
-  processAudioData(_audioData: Float32Array): void {
-  }
+  processAudioData(_audioData: Float32Array): void {}
 
   emit(text: string, speaker?: string): void {
     const segment: TranscriptSegment = {
@@ -49,6 +56,7 @@ export class TranscriptionService {
       speaker,
       confidence: 1.0,
     };
+    logger.transcription(`[emit] Segment from ${speaker ?? 'unknown'}: "${text}"`, speaker);
     this.listeners.forEach((cb) => cb(segment));
     aiService.addTranscriptSegment(segment);
   }

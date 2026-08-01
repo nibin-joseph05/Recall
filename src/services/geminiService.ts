@@ -1,4 +1,7 @@
-const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent';
+import { logger } from './logger';
+
+const GEMINI_MODEL = 'gemini-3.5-flash';
+const API_BASE = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 function getApiKey(): string {
   const key = import.meta.env.VITE_GEMINI_API_KEY;
@@ -11,6 +14,8 @@ function getApiKey(): string {
 export async function sendMessage(prompt: string): Promise<string> {
   const apiKey = getApiKey();
 
+  logger.ai(`Sending prompt to Gemini (${GEMINI_MODEL}), prompt length: ${prompt.length} chars`);
+
   const response = await fetch(`${API_BASE}?key=${apiKey}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -20,9 +25,13 @@ export async function sendMessage(prompt: string): Promise<string> {
   });
 
   if (!response.ok) {
-    throw new Error(`Gemini API error: ${response.status} ${response.statusText}`);
+    const errorMsg = `Gemini API error: ${response.status} ${response.statusText}`;
+    logger.error(errorMsg, 'geminiService');
+    throw new Error(errorMsg);
   }
 
   const data = await response.json();
-  return data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+  const text: string = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+  logger.ai(`Gemini responded, output length: ${text.length} chars`);
+  return text;
 }
