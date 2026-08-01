@@ -3,12 +3,15 @@ import { transcriptionService } from '../transcription/transcriptionService';
 import { logger } from '../../services/logger';
 
 const GEMINI_MODEL = 'gemini-3.5-flash';
-
 const API_BASE = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+
+const INTERVIEWER_SPEAKER = 'Meeting';
 
 function getApiKey(): string {
   return import.meta.env.VITE_GEMINI_API_KEY as string;
 }
+
+const SILENCE_PATTERN = /^(0+|(zero)+)$/i;
 
 async function transcribeChunk(base64Wav: string, speaker: string): Promise<string | null> {
   const apiKey = getApiKey();
@@ -64,16 +67,39 @@ async function transcribeChunk(base64Wav: string, speaker: string): Promise<stri
 }
 
 type AudioChunkPayload = { data: string; speaker: string };
+type SpeechEndCallback = () => void;
 
 export class SystemAudioService {
   private unlisten: (() => void) | null = null;
-  private processing = false;
   private queue: AudioChunkPayload[] = [];
+  private processing = false;
+
+  private wasSpeaking = false;
+  private speechEndCallbacks: SpeechEndCallback[] = [];
+
+  onSpeechEnded(cb: SpeechEndCallback): () => void {
+    this.speechEndCallbacks.push(cb);
+    return () => {
+      this.speechEndCallbacks = this.speechEndCallbacks.filter((c) => c !== cb);
+    };
+  }
+
+  private fireSpeechEnded(): void {
+    logger.system('Interviewer stopped speaking — triggering answer generation');
+    this.speechEndCallbacks.forEach((cb) => cb());
+  }
 
   async start(): Promise<void> {
     logger.system('SystemAudioService: listening for audio_chunk events from Tauri backend');
     this.unlisten = await listen<AudioChunkPayload>('audio_chunk', (event) => {
-      logger.audio(`audio_chunk event received (speaker: ${event.payload.speaker}), queue size: ${this.queue.length + 1}`, event.payload.speaker);
+      const { speaker } = event.payload;
+
+      if (speaker !== INTERVIEWER_SPEAKER) {
+        logger.audio(`Skipping chunk from speaker "${speaker}" — only processing interviewer audio`);
+        return;
+      }
+
+      logger.audio(`audio_chunk event received (speaker: ${speaker}), queue size: ${this.queue.length + 1}`, speaker);
       this.queue.push(event.payload);
       void this.processQueue();
     });
@@ -82,12 +108,11 @@ export class SystemAudioService {
   private async processQueue(): Promise<void> {
     if (this.processing || this.queue.length === 0) return;
     this.processing = true;
-    logger.audio(`Processing audio queue concurrently, ${this.queue.length} chunk(s) pending`);
+    logger.audio(`Processing audio queue, ${this.queue.length} chunk(s) pending`);
 
     while (this.queue.length > 0) {
       const chunk = this.queue.shift();
       if (!chunk) continue;
-
       void this.handleChunk(chunk);
     }
 
@@ -96,15 +121,27 @@ export class SystemAudioService {
 
   private async handleChunk(chunk: AudioChunkPayload): Promise<void> {
     const text = await transcribeChunk(chunk.data, chunk.speaker);
+
     if (text) {
       const stripped = text.toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (/^(0+|(zero)+)$/.test(stripped)) {
+      if (SILENCE_PATTERN.test(stripped)) {
         logger.audio(`Ignored silence hallucination (${chunk.speaker}): "${text}"`, chunk.speaker);
+
+        if (this.wasSpeaking) {
+          this.wasSpeaking = false;
+          this.fireSpeechEnded();
+        }
         return;
       }
 
+      this.wasSpeaking = true;
       logger.transcription(`Emitting transcript segment (${chunk.speaker}): "${text}"`, chunk.speaker);
       transcriptionService.emit(text, chunk.speaker);
+    } else {
+      if (this.wasSpeaking) {
+        this.wasSpeaking = false;
+        this.fireSpeechEnded();
+      }
     }
   }
 
@@ -114,6 +151,7 @@ export class SystemAudioService {
     this.unlisten = null;
     this.queue = [];
     this.processing = false;
+    this.wasSpeaking = false;
   }
 }
 

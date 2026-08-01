@@ -28,7 +28,7 @@ export interface ImportantNote {
 
 export interface MeetingInsights {
   currentTopic: string;
-  liveSummary: string;
+  suggestedResponse: string;
   keyPoints: KeyPoint[];
   actionItems: ActionItem[];
   importantNotes: ImportantNote[];

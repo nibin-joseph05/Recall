@@ -40,7 +40,7 @@ export class AIService {
       const rawResponse = await sendMessage(prompt);
       const insights = parseInsights(rawResponse);
       this.contextManager.markSegmentsAnalyzed();
-      logger.ai(`AI analysis complete — topic: "${insights.currentTopic}", keyPoints: ${insights.keyPoints.length}, actionItems: ${insights.actionItems.length}`);
+      logger.ai(`AI analysis complete — topic: "${insights.currentTopic}", response: "${insights.suggestedResponse.slice(0, 60)}..."`);
       return insights;
     } catch (e) {
       logger.error(`AI analysis failed: ${e instanceof Error ? e.message : 'unknown error'}`, 'AIService');

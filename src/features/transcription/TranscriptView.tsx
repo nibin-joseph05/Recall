@@ -6,10 +6,13 @@ interface TranscriptViewProps {
 }
 
 export function TranscriptView({ segments }: TranscriptViewProps) {
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = containerRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [segments]);
 
   if (segments.length === 0) {
@@ -29,6 +32,7 @@ export function TranscriptView({ segments }: TranscriptViewProps) {
 
   return (
     <div
+      ref={containerRef}
       style={{
         maxHeight: '120px',
         overflowY: 'auto',
@@ -63,7 +67,6 @@ export function TranscriptView({ segments }: TranscriptViewProps) {
           {segment.text}
         </div>
       ))}
-      <div ref={bottomRef} />
     </div>
   );
 }

@@ -49,7 +49,7 @@ export function SettingsPanel() {
             }}
           >
             <option value={AudioSource.Microphone}>Microphone</option>
-            <option value={AudioSource.SystemAudio}>System Audio (coming soon)</option>
+            <option value={AudioSource.SystemAudio}>System Audio</option>
           </select>
         </label>
 

@@ -144,7 +144,7 @@ pub fn start_capture(
     }
 
     let buffer = Arc::clone(&state.buffer);
-    let buffer_threshold = (native_rate * 5) as usize;
+    let buffer_threshold = (native_rate * 2) as usize;
     let app_handle = app.clone();
 
     let err_fn = |err| eprintln!("[audio] stream error: {err}");

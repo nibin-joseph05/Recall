@@ -42,7 +42,7 @@ export function parseInsights(rawJson: string): MeetingInsights {
 
   return {
     currentTopic: (parsed.currentTopic as string) ?? '',
-    liveSummary: (parsed.summary as string) ?? '',
+    suggestedResponse: (parsed.suggestedResponse as string) ?? '',
     keyPoints,
     actionItems,
     importantNotes,

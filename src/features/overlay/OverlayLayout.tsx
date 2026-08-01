@@ -7,8 +7,7 @@ import { useAI } from '../ai/useAI';
 import { useSettingsStore } from '../settings/settingsStore';
 import { WindowControls } from '../window/WindowControls';
 import { SettingsPanel } from '../settings/SettingsPanel';
-import { TopicSection } from './sections/TopicSection';
-import { SummarySection } from './sections/SummarySection';
+import { SuggestedResponseSection } from './sections/SuggestedResponseSection';
 import { KeyPointsSection } from './sections/KeyPointsSection';
 import { ActionItemsSection } from './sections/ActionItemsSection';
 import { NotesSection } from './sections/NotesSection';
@@ -25,7 +24,7 @@ export function OverlayLayout() {
   const { isRecording, start: startAudio, stop: stopAudio, activeSource } = useAudio();
   const { segments, start: startTranscription, stop: stopTranscription } = useTranscription();
   const { status: aiStatus, analyze } = useAI();
-  const { currentTopic, liveSummary, keyPoints, actionItems, importantNotes } = useMeetingStore();
+  const { currentTopic, suggestedResponse, keyPoints, actionItems, importantNotes } = useMeetingStore();
   const { showTranscript, overlayOpacity } = useSettingsStore();
   const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
 
@@ -104,6 +103,16 @@ export function OverlayLayout() {
 
         <div
           style={{
+            padding: 'var(--space-3)',
+            borderBottom: '1px solid var(--color-border-subtle)',
+            flexShrink: 0,
+          }}
+        >
+          <SuggestedResponseSection response={suggestedResponse} topic={currentTopic} />
+        </div>
+
+        <div
+          style={{
             flex: 1,
             overflowY: 'auto',
             display: 'flex',
@@ -112,11 +121,6 @@ export function OverlayLayout() {
             padding: 'var(--space-3)',
           }}
         >
-          <TopicSection topic={currentTopic} />
-
-          <div style={{ height: '1px', background: 'var(--color-border-subtle)' }} />
-
-          <SummarySection summary={liveSummary} />
 
           <div style={{ height: '1px', background: 'var(--color-border-subtle)' }} />
 

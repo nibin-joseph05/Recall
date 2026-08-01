@@ -3,9 +3,11 @@ import type { MeetingInsights } from '../../types';
 import { AIStatus } from '../../types';
 import { aiService } from './aiService';
 import { useMeetingStore } from '../../stores/meetingStore';
-import { useSettingsStore } from '../settings/settingsStore';
 import { useAppStore } from '../../stores/appStore';
+import { transcriptionService } from '../transcription/transcriptionService';
 import { logger } from '../../services/logger';
+
+const SPEECH_DEBOUNCE_MS = 1500;
 
 interface UseAIReturn {
   status: AIStatus;
@@ -18,12 +20,12 @@ export function useAI(): UseAIReturn {
   const [error, setError] = useState<string | null>(null);
   const setMeetingData = useMeetingStore((s) => s.setMeetingData);
   const isRecording = useAppStore((s) => s.isRecording);
-  const aiAnalysisIntervalMs = useSettingsStore((s) => s.aiAnalysisIntervalMs);
   const isAnalyzing = useRef(false);
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const analyze = useCallback(async () => {
     if (isAnalyzing.current) {
-      logger.ai('useAI: analyze() called but already analyzing, skipping');
+      logger.ai('Already analyzing — skipping duplicate call');
       return;
     }
     isAnalyzing.current = true;
@@ -34,9 +36,9 @@ export function useAI(): UseAIReturn {
       const insights: MeetingInsights | null = await aiService.analyzeTranscript();
       if (insights) {
         setMeetingData(insights);
-        logger.ai(`Meeting store updated — topic: "${insights.currentTopic}"`);
+        logger.ai(`Answer ready — topic: "${insights.currentTopic}"`);
       } else {
-        logger.ai('analyzeTranscript returned null (no new content or empty transcript)');
+        logger.ai('No new content to analyze');
       }
       setStatus(AIStatus.Ready);
     } catch (err) {
@@ -50,23 +52,41 @@ export function useAI(): UseAIReturn {
   }, [setMeetingData]);
 
   useEffect(() => {
+    if (!isRecording) return;
+
+    logger.ai(`Listening for transcript segments (debounce: ${SPEECH_DEBOUNCE_MS}ms)`);
+
+    const unsub = transcriptionService.onSegment(() => {
+      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+      debounceTimer.current = setTimeout(() => {
+        logger.ai('Debounce fired — generating answer');
+        void analyze();
+      }, SPEECH_DEBOUNCE_MS);
+    });
+
+    return () => {
+      unsub();
+      if (debounceTimer.current) {
+        clearTimeout(debounceTimer.current);
+        debounceTimer.current = null;
+      }
+    };
+  }, [isRecording, analyze]);
+
+  useEffect(() => {
     if (!isRecording) {
       setStatus(AIStatus.Idle);
-      logger.ai('AI polling stopped — not recording');
+      logger.ai('AI stopped — not recording');
       return;
     }
 
-    logger.ai(`AI polling started — interval: ${aiAnalysisIntervalMs}ms`);
     const intervalId = setInterval(() => {
-      logger.ai('AI interval tick — triggering analysis');
+      logger.ai('Fallback tick — triggering analysis');
       void analyze();
-    }, aiAnalysisIntervalMs);
+    }, 90_000);
 
-    return () => {
-      clearInterval(intervalId);
-      logger.ai('AI polling interval cleared');
-    };
-  }, [isRecording, aiAnalysisIntervalMs, analyze]);
+    return () => clearInterval(intervalId);
+  }, [isRecording, analyze]);
 
   return { status, error, analyze };
 }

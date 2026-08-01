@@ -3,13 +3,13 @@ import type { KeyPoint, ActionItem, ImportantNote } from '../types';
 
 interface MeetingState {
   currentTopic: string;
-  liveSummary: string;
+  suggestedResponse: string;
   keyPoints: KeyPoint[];
   actionItems: ActionItem[];
   importantNotes: ImportantNote[];
   lastUpdated: number | null;
   setCurrentTopic: (topic: string) => void;
-  setLiveSummary: (summary: string) => void;
+  setSuggestedResponse: (response: string) => void;
   addKeyPoint: (point: KeyPoint) => void;
   addActionItem: (item: ActionItem) => void;
   addImportantNote: (note: ImportantNote) => void;
@@ -19,7 +19,7 @@ interface MeetingState {
 
 const initialState = {
   currentTopic: '',
-  liveSummary: '',
+  suggestedResponse: '',
   keyPoints: [] as KeyPoint[],
   actionItems: [] as ActionItem[],
   importantNotes: [] as ImportantNote[],
@@ -29,7 +29,7 @@ const initialState = {
 export const useMeetingStore = create<MeetingState>((set) => ({
   ...initialState,
   setCurrentTopic: (topic) => set({ currentTopic: topic, lastUpdated: Date.now() }),
-  setLiveSummary: (summary) => set({ liveSummary: summary, lastUpdated: Date.now() }),
+  setSuggestedResponse: (response) => set({ suggestedResponse: response, lastUpdated: Date.now() }),
   addKeyPoint: (point) =>
     set((state) => ({ keyPoints: [...state.keyPoints, point], lastUpdated: Date.now() })),
   addActionItem: (item) =>

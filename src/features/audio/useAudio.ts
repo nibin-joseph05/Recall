@@ -19,7 +19,7 @@ export function useAudio(): UseAudioReturn {
   const isRecording = useAppStore((s) => s.isRecording);
   const setRecording = useAppStore((s) => s.setRecording);
 
-  const start = useCallback(async (source: AudioSource = AudioSource.Microphone) => {
+  const start = useCallback(async (source: AudioSource = AudioSource.SystemAudio) => {
     setError(null);
     logger.audio(`Starting audio capture (source: ${source})`);
     try {
