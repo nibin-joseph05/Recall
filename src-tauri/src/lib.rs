@@ -1,6 +1,6 @@
 mod commands;
 
-use commands::audio::{get_audio_devices, start_capture, stop_capture};
+use commands::audio::{get_audio_devices, start_capture, stop_capture, CaptureState};
 use commands::config::get_app_version;
 use commands::permissions::{check_microphone_permission, request_microphone_permission};
 use commands::window::{
@@ -11,6 +11,7 @@ use commands::window::{
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .manage(CaptureState::default())
         .invoke_handler(tauri::generate_handler![
             get_audio_devices,
             start_capture,
